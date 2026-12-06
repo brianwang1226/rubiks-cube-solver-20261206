@@ -1,0 +1,25 @@
+Provenance and method
+======================
+
+This entry is a from-scratch implementation of Herbert Kociemba's two-phase
+algorithm for the 3x3x3 cube, written for this competition. The face-turn
+tables were derived from the 3D geometry of the cube net (rotate the turning
+layer 90 degrees clockwise as seen from outside the face) and checked against
+200 random move sequences; the solver was validated on the competition's
+practice set, where the kit's own scorer gives it 667,388 (house baseline
+585,405). The competition kit's reference solver was used only as a test
+oracle for that verification, never as source for this code.
+
+Search policy: take the first solution of at most 22 moves, then keep
+searching for shorter ones within a fixed 20,000,000-node budget at maxLength
+21. The budget counts search nodes, never the clock, so two runs answer byte
+for byte the same. Runtime is about 15 seconds for a set of 10 cubes on this
+machine, inside the 60-second wall.
+
+Files
+-----
+- main.ts   -- entry point: reads /input/<id>/cube.txt, writes
+               /output/<id>/solution.txt for each instance.
+- cube.mjs  -- cubie model (cp/co/ep/eo), facelet parsing, move tables.
+- solver.mjs -- two-phase search: coordinates, move and pruning tables,
+               iterative-deepening phase 1 + phase 2.
