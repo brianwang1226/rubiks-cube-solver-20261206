@@ -8,10 +8,11 @@
 //
 // Search policy (validated on the practice set): take the first solution of
 // at most 22 moves, then keep searching for shorter ones within a fixed node
-// budget (20M nodes) at maxLength 21. The budget counts search nodes, never
-// the clock, so two runs answer byte for byte the same.
+// budget (10M nodes per axis) at maxLength 21 on each of the three axes. The
+// budget counts search nodes, never the clock, so two runs answer byte for
+// byte the same.
 
-import { Cube, TURNS } from './cube.mjs';
+import { Cube, TURNS, AXES, rotateFacelets, unrotateMoves } from './cube.mjs';
 
 // ---------------------------------------------------------------- combinatorics
 
@@ -404,16 +405,29 @@ export function solve(cube, { maxLength = 22, nodes = Infinity, first = false } 
   return { moves: best, nodes: Math.min(spent, nodes) };
 }
 
-// The entry's search policy: a first solution of at most 22 moves as the
-// fallback, then the shortest solution within a 20M-node budget at maxLength
-// 21. Returns the best move list found. A cube the search cannot answer
-// (not possible for a cube reached by scrambling, but guarded anyway) answers
-// with an empty move list rather than failing the whole set.
+// The entry's search policy. First a solution of at most 22 moves as the
+// fallback, then the shortest solution within a 10M-node budget at maxLength
+// 21 on each of the three axes (U/D, F/B, R/L as the phase-2 axis) — the axes
+// search genuinely different trees, and the best of the three wins. Every
+// rotated solution is replayed on the original cube before it is accepted.
+// Node-counted, never clocked, so two runs answer byte for byte the same.
+// A cube the search cannot answer (not possible for a cube reached by
+// scrambling, but guarded anyway) answers with an empty move list rather
+// than failing the whole set.
 export function solveBest(cube) {
   const first = solve(cube, { maxLength: 22, first: true });
   if (!first.moves) return [];
   let best = first.moves;
-  const deep = solve(cube, { maxLength: 21, nodes: 20000000 });
-  if (deep.moves && deep.moves.length < best.length) best = deep.moves;
+  const facelets = cube.toFacelets();
+  for (const axis of AXES) {
+    const turned = Cube.fromFacelets(rotateFacelets(facelets, axis));
+    if (turned === null) continue;
+    const found = solve(turned, { maxLength: 21, nodes: 10000000 });
+    if (!found.moves) continue;
+    const back = unrotateMoves(found.moves, axis);
+    if (back.length >= best.length) continue;
+    if (!cube.clone().apply(back).isSolved()) continue;
+    best = back;
+  }
   return best;
 }
