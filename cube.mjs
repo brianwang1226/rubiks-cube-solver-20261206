@@ -149,3 +149,69 @@ export function parseMoves(text) {
   }
   return out;
 }
+
+// ---------------------------------------------------------------- whole-cube rotations
+//
+// A rotation is a permutation of the 54 facelet positions plus a relabelling
+// of the letters by the same rotation (a letter names the face whose centre
+// colour the facelet has, and the centres move with the cube). Rotating the
+// string this way names the same physical cube in a turned frame, so a solver
+// run on the rotated cube answers the original one once its moves are mapped
+// back through the inverse face map. The three rotations below put each of
+// the three opposite-face pairs (U/D, F/B, R/L) on the phase-2 axis in turn.
+//
+// Facelet centres in 3D: the face normal is +-2, the in-plane offsets -1..1.
+function faceletCoords(face, r, c) {
+  switch (face) {
+    case 'U': return [c - 2, 2, r - 2];
+    case 'D': return [c - 2, -2, 2 - r];
+    case 'R': return [2, 2 - r, 2 - c];
+    case 'L': return [-2, 2 - r, c - 2];
+    case 'F': return [c - 2, 2 - r, 2];
+    case 'B': return [2 - c, 2 - r, -2];
+  }
+}
+const POSITION_OF = new Map();
+for (let f = 0; f < 6; f++) {
+  for (let n = 1; n <= 9; n++) {
+    const r = ((n - 1) / 3 | 0) + 1, c = ((n - 1) % 3) + 1;
+    POSITION_OF.set(faceletCoords(FACES[f], r, c).join(','), 9 * f + n - 1);
+  }
+}
+function rotationOf(turn) {
+  const perm = new Array(54);
+  const faceMap = new Array(6).fill(-1);
+  for (let f = 0; f < 6; f++) {
+    for (let n = 1; n <= 9; n++) {
+      const r = ((n - 1) / 3 | 0) + 1, c = ((n - 1) % 3) + 1;
+      const [x, y, z] = faceletCoords(FACES[f], r, c);
+      const [x2, y2, z2] = turn([x, y, z]);
+      const np = POSITION_OF.get([x2, y2, z2].join(','));
+      perm[9 * f + n - 1] = np;
+      if (n === 5) faceMap[f] = (np / 9) | 0;
+    }
+  }
+  return { perm, faceMap };
+}
+// Identity (U/D axis), +90 about the R-L axis (F/B axis), +90 about the F-B
+// axis (R/L axis). Each is a proper rotation (determinant +1).
+export const AXES = [
+  rotationOf(([x, y, z]) => [x, y, z]),
+  rotationOf(([x, y, z]) => [x, -z, y]),
+  rotationOf(([x, y, z]) => [y, -x, z]),
+];
+
+// The facelet string of the cube turned by `axis`.
+export function rotateFacelets(s, axis) {
+  const relabel = (ch) => FACES[axis.faceMap[FACES.indexOf(ch)]];
+  const out = new Array(54);
+  for (let i = 0; i < 54; i++) out[axis.perm[i]] = relabel(s[i]);
+  return out.join('');
+}
+
+// A move list found on the rotated cube, mapped back to the original frame.
+export function unrotateMoves(moves, axis) {
+  const inv = new Array(6);
+  for (let f = 0; f < 6; f++) inv[axis.faceMap[f]] = f;
+  return moves.map((m) => inv[(m / 3) | 0] * 3 + (m % 3));
+}
