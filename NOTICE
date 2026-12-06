@@ -11,10 +11,11 @@ practice set, where the kit's own scorer gives it 667,388 (house baseline
 oracle for that verification, never as source for this code.
 
 Search policy: take the first solution of at most 22 moves, then keep
-searching for shorter ones within a fixed 20,000,000-node budget at maxLength
-21. The budget counts search nodes, never the clock, so two runs answer byte
-for byte the same. Runtime is about 15 seconds for a set of 10 cubes on this
-machine, inside the 60-second wall.
+searching for shorter ones within a fixed 10,000,000-node budget at maxLength
+21 on each of the three axes (U/D, F/B, R/L as the phase-2 axis). The budget
+counts search nodes, never the clock, so two runs answer byte for byte the
+same. Runtime is about 19 seconds for a set of 10 cubes on this machine,
+inside the 60-second wall.
 
 Files
 -----
